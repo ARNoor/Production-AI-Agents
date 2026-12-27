@@ -4,6 +4,8 @@ from langchain_groq import ChatGroq
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 
+from langchain.chat_models import init_chat_model 
+
 load_dotenv()
 
 def demo_basic_chain():
@@ -26,9 +28,99 @@ def demo_basic_chain():
 
     return chain
 
+
+def demo_batch_exectution():
+    """Demonstrate batch execution for multiple inputs."""
+
+    prompt = ChatPromptTemplate.from_template("Translate to French: {text}")
+    model = ChatGroq(model="qwen/qwen3.8-27b", reasoning_effort="none", temperature=0.7)
+    parser = StrOutputParser()
+
+    chain = prompt | model | parser
+
+    # Batch - run with multiple inputs
+    inputs = [
+        {"text": "Hello, how are you?"},
+        {"text": "What is your name?"},
+        {"text": "Where is the nearest restaurant?"},
+    ]
+    results = chain.batch(inputs)
+
+    for text in zip(inputs, results):
+        print(f"Input: {text[0]['text']} => Output: {text[1]}")
+
+
+def demo_streaming():
+    """Demonstrate streaming for real-time output."""
+
+    prompt = ChatPromptTemplate.from_template("Write a haiku about: {topic}")
+    model = ChatGroq(model="qwen/qwen3.8-27b", reasoning_effort="none", temperature=0.7)
+    parser = StrOutputParser()
+
+    chain = prompt | model | parser
+
+    # Streaming - run with streaming enabled
+    print("Streaming output: ")
+    for chunk in chain.stream({"topic": "nature"}):
+        print(chunk, end="", flush=True)
+    print()  # for newline after streaming
+
+
+def demo_schema_inspection():
+    """Demonstrate input/output schema inspection."""
+
+    prompt = ChatPromptTemplate.from_template("Summarize the following text: {text}")
+    model = ChatGroq(model="qwen/qwen3.8-27b", reasoning_effort="none", temperature=0.7)
+    parser = StrOutputParser()
+
+    chain = prompt | model | parser
+
+    # Inspect input and output schemas
+    input_schema = chain.input_schema.model_json_schema()
+    output_schema = chain.output_schema.model_json_schema()
+
+    print(f"Input Schema: {input_schema}")
+    print(f"Output Schema: {output_schema}")
+
+
+def exercise_first_chain():
+    """
+    EXERCISE: Create a chain that:
+    1. Takes a product name and target audience
+    2. Generates a marketing tagline
+    3. Returns just the tagline as a string
+
+    Test with: product="AI Course", audience="developers"
+    """
+    prompt = ChatPromptTemplate.from_template("Generate a marketing tagline for {product} targeting {audience}. Return only the tagline.")
+    model = ChatGroq(model="qwen/qwen3.8-27b", reasoning_effort="none", temperature=0.7)
+    parser = StrOutputParser()
+
+    chain = prompt | model | parser
+
+    # Execute the chain with an input
+    result = chain.invoke({"product": "AI Course", "audience": "developers"})
+    print(f"Marketing tagline: {result}")
+
+
+def new_way_to_initialize_model():
+    # the universal way to initialize a model
+
+    prompt = ChatPromptTemplate.from_template("Generate a marketing tagline for {product} targeting {audience}. Return only the tagline.")
+    model = init_chat_model(model="qwen/qwen3.8-27b", model_provider="groq", reasoning_effort="none", temperature=0.7, max_tokens=1500)
+    parser = StrOutputParser()
+    
+    chain = prompt | model | parser
+
+    # Execute the chain with an input
+    result = chain.invoke({"product": "AI Course", "audience": "developers"})
+    print(f"Marketing tagline: {result}")
+
+
 if __name__ == "__main__":
-    demo_basic_chain()
+    # demo_basic_chain()
     # demo_batch_exectution()
-    # demo_streaming()
+    demo_streaming()
     # demo_schema_inspection()
     # exercise_first_chain()
+    # new_way_to_initialize_model()
